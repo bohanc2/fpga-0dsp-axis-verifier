@@ -1,0 +1,23 @@
+{
+  "compiler": "MSVC cl.exe /O2 /EHsc /std:c++17",
+  "numPackets": 2000,
+  "idle": {
+    "matchGolden": "2000/2000",
+    "minNs": 100,
+    "p50Ns": 200,
+    "avgNs": 174,
+    "p99Ns": 200,
+    "p9999Ns": 400,
+    "maxNs": 400
+  },
+  "loaded": {
+    "workerThreads": 64,
+    "matchGolden": "2000/2000",
+    "minNs": 200,
+    "p50Ns": 300,
+    "avgNs": 308,
+    "p99Ns": 600,
+    "p9999Ns": 14700,
+    "maxNs": 14700
+  }
+}

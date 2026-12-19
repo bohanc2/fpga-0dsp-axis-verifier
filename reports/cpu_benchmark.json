@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-12-19T05:00:39.404Z",
+  "runtime": "Node.js v22.20.0",
+  "cpuModel": "AMD Ryzen 9 9955HX 16-Core Processor",
+  "arch": "x64",
+  "platform": "win32",
+  "numPackets": 2000,
+  "matchGolden": "2000/2000",
+  "latencyNs": {
+    "min": 3500,
+    "avg": 5144,
+    "p50": 3900,
+    "p99": 18200,
+    "p9999": 535100,
+    "max": 535100
+  }
+}
