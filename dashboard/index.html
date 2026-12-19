@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TLS Real RTL, AXI4-Stream &amp; C++ /O2 Console · Alveo U55C &amp; AUP-ZU3</title>
+<style>
+  :root { --bg:#0b0f17; --card:#131a26; --panel:#0d131d; --border:#233044; --text:#e6edf3; --muted:#8b9bb4; --accent:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+  * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); padding:24px; line-height:1.5; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:16px; flex-wrap:wrap; gap:12px; }
+  h1 { margin:0; font-size:20px; letter-spacing:0.3px; }
+  .sub { color:var(--muted); font-size:13px; margin:4px 0 0 0; }
+  .badge { background:#0f2942; color:var(--accent); border:1px solid #1e4b75; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .ok { background:#0c2d1c; color:var(--green); border-color:#195938; }
+  .warn-banner { background:#2a1f0a; border:1px solid #784b12; color:#fcd34d; border-radius:10px; padding:10px 14px; font-size:13px; margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(560px, 1fr)); gap:20px; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .card h2 { margin:0 0 4px 0; font-size:16px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .sec-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--accent); margin:14px 0 8px 0; }
+  .metrics { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .m { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; }
+  .m .k { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .m .v { font-size:15px; font-weight:700; margin-top:2px; font-family: ui-monospace, monospace; }
+  .m .s { font-size:11px; color:var(--muted); margin-top:2px; font-family: ui-monospace, monospace; }
+  canvas { width:100%; height:245px; background:#090d14; border:1px solid var(--border); border-radius:8px; display:block; margin-top:10px; }
+  .controls { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+  button, select { background:#182334; color:var(--text); border:1px solid var(--border); padding:7px 12px; border-radius:6px; font-size:13px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  .log { margin-top:12px; background:#090d14; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:ui-monospace, monospace; font-size:12px; color:#a7f3d0; min-height:58px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>TLS Hardware RTL, AXI4-Stream &amp; Native C++ Verification Console</h1>
+      <div class="sub">Icarus Verilog 14.0 RTL + Backpressure + Yosys 0.72 (xcup) + MSVC C++ /O2 vs Node.js v22</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="badge ok">CORE RTL: 2000 / 2000 &amp; 2000 / 2000</span>
+      <span class="badge ok">AXIS BACKPRESSURE: 2000 / 2000</span>
+    </div>
+  </header>
+
+  <div class="warn-banner">
+    <strong>Timing Estimation Disclaimer:</strong> FPGA latency estimates (Alveo U55C: <code>780 ns @ 300 MHz</code>, AUP-ZU3: <code>130 ns @ 200 MHz</code>) are derived from <strong>Icarus Verilog RTL cycle counts</strong> (<code>234</code> / <code>26</code> cycles) and target clock periods (<strong>NOT yet Vivado Place &amp; Route / Static Timing Analysis</strong>). CPU figures are measured across 2,000 inferences on <code>AMD Ryzen 9 9955HX 16-Core Processor</code> using <strong>MSVC C++ <code>/O2</code></strong> (idle &amp; 32-thread contention) and <strong>Node.js v22</strong>.
+  </div>
+
+  <div class="grid">
+    <!-- CARD 1: ALVEO U55C -->
+    <div class="card">
+      <h2>
+        <span>Alveo U55C · Network Packet Classifier</span>
+        <span class="badge">AXI4-Stream · 0 DSP</span>
+      </h2>
+      <div class="sub">Core: <code>rtl/packet_classifier_u55c.sv</code> + Wrapper: <code>rtl/packet_classifier_axis_wrapper.sv</code></div>
+
+      <div class="sec-title">1. Real RTL Simulation &amp; AXI4-Stream Backpressure (Icarus Verilog)</div>
+      <div class="metrics">
+        <div class="m"><div class="k">Core Bit-Exact</div><div class="v" style="color:var(--green)">2000 / 2000</div><div class="s">Latency: 234 cyc</div></div>
+        <div class="m"><div class="k">AXIS Backpressure</div><div class="v" style="color:var(--green)">2000 / 2000</div><div class="s">0 drops / 2209 stalls</div></div>
+        <div class="m"><div class="k">FPGA Est. Time*</div><div class="v">780 ns</div><div class="s">@ 300 MHz (0 jitter)</div></div>
+        <div class="m"><div class="k">vs C++ Loaded</div><div class="v" style="color:var(--accent)">18.8x</div><div class="s">C++ p99.99: 14.7 us</div></div>
+      </div>
+
+      <div class="sec-title">2. Yosys Synthesis Report (xcup · Core vs AXI4-Stream Wrapper)</div>
+      <div class="metrics">
+        <div class="m"><div class="k">DSP48E2</div><div class="v" style="color:var(--green)">0</div><div class="s">Verified 0-DSP</div></div>
+        <div class="m"><div class="k">Total LUTs</div><div class="v">7,232</div><div class="s">Core: 7,267</div></div>
+        <div class="m"><div class="k">Flip-Flops</div><div class="v">1,035</div><div class="s">Core: 1,035</div></div>
+        <div class="m"><div class="k">FIFO LUTRAM</div><div class="v">8</div><div class="s">RAM64M8 + 268 CARRY4</div></div>
+      </div>
+
+      <div class="sec-title">3. C++ /O2 (Idle &amp; Loaded) vs Node.js vs FPGA Est. (AMD Ryzen 9 9955HX 16-Core Processor)</div>
+      <canvas id="u55cChart" width="560" height="245"></canvas>
+
+      <div class="controls">
+        <select id="pktPreset">
+          <option value="0">HTTP/HTTPS (TCP :443)</option>
+          <option value="1">DNS (UDP :53)</option>
+          <option value="2">SSH (TCP :22)</option>
+          <option value="3">Video Stream (UDP :8800)</option>
+          <option value="4">VoIP RTP (UDP :18000)</option>
+          <option value="5">Gaming (UDP :27015)</option>
+          <option value="6">Bulk P2P (TCP :55120)</option>
+          <option value="7">Anomaly / DDoS (Bogon + SYN/URG)</option>
+        </select>
+        <button onclick="injectPacket()">Inject 104-bit Packet (0-DSP Inference)</button>
+      </div>
+      <div class="log" id="u55cLog">C++ /O2 Idle: p50=200ns, p99=200ns, p99.99=400ns | Loaded (64 threads): p50=300ns, p99=600ns, p99.99=14.7us.</div>
+    </div>
+
+    <!-- CARD 2: AUP-ZU3 -->
+    <div class="card">
+      <h2>
+        <span>AUP-ZU3 · 16-Tap Fixed-Point FIR Filter</span>
+        <span class="badge">8-bit signed · 20-bit out</span>
+      </h2>
+      <div class="sub">Symmetric Hamming Low-Pass · Source: <code>rtl/fir_16tap_aupzu3.sv</code></div>
+
+      <div class="sec-title">1. Real RTL Simulation (Icarus Verilog · reports/sim_fir.log)</div>
+      <div class="metrics">
+        <div class="m"><div class="k">Bit-Exact</div><div class="v" style="color:var(--green)">2000 / 2000</div><div class="s">Failures: 0</div></div>
+        <div class="m"><div class="k">RTL Latency</div><div class="v">26 cyc</div><div class="s">min=26, max=26</div></div>
+        <div class="m"><div class="k">Est. Time*</div><div class="v">130 ns</div><div class="s">@ 200 MHz (Est.)</div></div>
+        <div class="m"><div class="k">Status</div><div class="v" style="color:var(--green)">PASS</div><div class="s">Zero jitter</div></div>
+      </div>
+
+      <div class="sec-title">2. Yosys Synthesis Report (xcup · reports/yosys_fir.log)</div>
+      <div class="metrics">
+        <div class="m"><div class="k">DSP48E2</div><div class="v">14</div><div class="s">14 MACs in DSP</div></div>
+        <div class="m"><div class="k">LUTs (Total)</div><div class="v">211</div><div class="s">LUT2: 211</div></div>
+        <div class="m"><div class="k">Flip-Flops</div><div class="v">996</div><div class="s">FDRE cells</div></div>
+        <div class="m"><div class="k">CARRY4</div><div class="v">61</div><div class="s">IO: 11/22</div></div>
+      </div>
+
+      <div class="sec-title">3. Verified FIR Waveform (Blue: 8-bit Input, Green: 26-Cycle Output)</div>
+      <canvas id="firChart" width="560" height="245"></canvas>
+
+      <div class="controls">
+        <button onclick="drawFir('verified')">Verified Multi-Tone (2,000/2,000)</button>
+        <button onclick="drawFir('impulse')">Unit Impulse Response</button>
+        <button onclick="drawFir('step')">Step Response</button>
+      </div>
+      <div class="log" id="firLog">Showing 80-sample verified output from Icarus Verilog / golden reference (26-cycle fixed pipeline).</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"simU55c":{"vectorsTested":2000,"bitExact":"2000 / 2000","failures":0,"latMin":234,"latMax":234,"downStalls":0,"upStalls":0,"status":"PASSED (2000/2000 BIT-EXACT)"},"simU55cAxis":{"vectorsTested":2000,"bitExact":"2000 / 2000","failures":0,"latMin":0,"latMax":0,"downStalls":2209,"upStalls":1456,"status":"PASSED (2000/2000 BIT-EXACT UNDER BACKPRESSURE)"},"simFir":{"vectorsTested":2000,"bitExact":"2000 / 2000","failures":0,"latMin":26,"latMax":26,"downStalls":0,"upStalls":0,"status":"PASSED (2000/2000 BIT-EXACT)"},"yosysU55c":{"totalCells":0,"luts":7267,"lutBreakdown":{"lut2":1019,"lut3":1357,"lut4":726,"lut5":1345,"lut6":2820},"fdre":1035,"carry4":268,"dsp48e2":0,"ram64m8":0,"ibuf":107,"obuf":5},"yosysU55cAxis":{"totalCells":0,"luts":7232,"lutBreakdown":{"lut2":1011,"lut3":1331,"lut4":709,"lut5":1352,"lut6":2829},"fdre":1035,"carry4":268,"dsp48e2":0,"ram64m8":8,"ibuf":108,"obuf":5},"yosysFir":{"totalCells":0,"luts":211,"lutBreakdown":{"lut2":211,"lut3":0,"lut4":0,"lut5":0,"lut6":0},"fdre":996,"carry4":61,"dsp48e2":14,"ram64m8":0,"ibuf":11,"obuf":22},"cpuBench":{"timestamp":"2026-12-19T05:00:39.404Z","runtime":"Node.js v22.20.0","cpuModel":"AMD Ryzen 9 9955HX 16-Core Processor","arch":"x64","platform":"win32","numPackets":2000,"matchGolden":"2000/2000","latencyNs":{"min":3500,"avg":5144,"p50":3900,"p99":18200,"p9999":535100,"max":535100}},"cpuCpp":{"compiler":"MSVC cl.exe /O2 /EHsc /std:c++17","numPackets":2000,"idle":{"matchGolden":"2000/2000","minNs":100,"p50Ns":200,"avgNs":174,"p99Ns":200,"p9999Ns":400,"maxNs":400},"loaded":{"workerThreads":64,"matchGolden":"2000/2000","minNs":200,"p50Ns":300,"avgNs":308,"p99Ns":600,"p9999Ns":14700,"maxNs":14700}},"fpgaU55cNs":780,"fpgaFirNs":130,"waveformPreview":[{"n":0,"input":-2,"output":-4,"golden":-4},{"n":1,"input":45,"output":80,"golden":80},{"n":2,"input":29,"output":265,"golden":265},{"n":3,"input":23,"output":566,"golden":566},{"n":4,"input":3,"output":1013,"golden":1013},{"n":5,"input":37,"output":1665,"golden":1665},{"n":6,"input":95,"output":2579,"golden":2579},{"n":7,"input":90,"output":3764,"golden":3764},{"n":8,"input":50,"output":5175,"golden":5175},{"n":9,"input":43,"output":6826,"golden":6826},{"n":10,"input":51,"output":8643,"golden":8643},{"n":11,"input":98,"output":10558,"golden":10558},{"n":12,"input":44,"output":12408,"golden":12408},{"n":13,"input":12,"output":13997,"golden":13997},{"n":14,"input":-30,"output":15143,"golden":15143},{"n":15,"input":0,"output":15725,"golden":15725},{"n":16,"input":41,"output":15666,"golden":15666},{"n":17,"input":6,"output":14896,"golden":14896},{"n":18,"input":-38,"output":13433,"golden":13433},{"n":19,"input":-75,"output":11380,"golden":11380},{"n":20,"input":-38,"output":8942,"golden":8942},{"n":21,"input":-1,"output":6248,"golden":6248},{"n":22,"input":-22,"output":3455,"golden":3455},{"n":23,"input":-67,"output":695,"golden":695},{"n":24,"input":-109,"output":-1957,"golden":-1957},{"n":25,"input":-76,"output":-4482,"golden":-4482},{"n":26,"input":-37,"output":-6854,"golden":-6854},{"n":27,"input":-12,"output":-9025,"golden":-9025},{"n":28,"input":-48,"output":-10951,"golden":-10951},{"n":29,"input":-71,"output":-12599,"golden":-12599},{"n":30,"input":-14,"output":-13796,"golden":-13796},{"n":31,"input":35,"output":-14448,"golden":-14448},{"n":32,"input":19,"output":-14523,"golden":-14523},{"n":33,"input":-8,"output":-13951,"golden":-13951},{"n":34,"input":-27,"output":-12755,"golden":-12755},{"n":35,"input":28,"output":-11022,"golden":-11022},{"n":36,"input":67,"output":-8891,"golden":-8891},{"n":37,"input":79,"output":-6443,"golden":-6443},{"n":38,"input":28,"output":-3830,"golden":-3830},{"n":39,"input":32,"output":-1157,"golden":-1157},{"n":40,"input":68,"output":1532,"golden":1532},{"n":41,"input":110,"output":4214,"golden":4214},{"n":42,"input":86,"output":6814,"golden":6814},{"n":43,"input":24,"output":9254,"golden":9254},{"n":44,"input":28,"output":11552,"golden":11552},{"n":45,"input":40,"output":13557,"golden":13557},{"n":46,"input":44,"output":15063,"golden":15063},{"n":47,"input":34,"output":16019,"golden":16019},{"n":48,"input":-19,"output":16346,"golden":16346},{"n":49,"input":-42,"output":15929,"golden":15929},{"n":50,"input":-34,"output":14793,"golden":14793},{"n":51,"input":8,"output":13030,"golden":13030},{"n":52,"input":-25,"output":10714,"golden":10714},{"n":53,"input":-54,"output":7985,"golden":7985},{"n":54,"input":-101,"output":4996,"golden":4996},{"n":55,"input":-45,"output":1930,"golden":1930},{"n":56,"input":-26,"output":-1120,"golden":-1120},{"n":57,"input":-40,"output":-4053,"golden":-4053},{"n":58,"input":-74,"output":-6714,"golden":-6714},{"n":59,"input":-90,"output":-9066,"golden":-9066},{"n":60,"input":-23,"output":-11062,"golden":-11062},{"n":61,"input":-10,"output":-12620,"golden":-12620},{"n":62,"input":-21,"output":-13732,"golden":-13732},{"n":63,"input":-46,"output":-14389,"golden":-14389},{"n":64,"input":-43,"output":-14557,"golden":-14557},{"n":65,"input":20,"output":-14245,"golden":-14245},{"n":66,"input":75,"output":-13380,"golden":-13380},{"n":67,"input":60,"output":-12006,"golden":-12006},{"n":68,"input":24,"output":-10122,"golden":-10122},{"n":69,"input":14,"output":-7753,"golden":-7753},{"n":70,"input":40,"output":-4999,"golden":-4999},{"n":71,"input":107,"output":-1971,"golden":-1971},{"n":72,"input":68,"output":1165,"golden":1165},{"n":73,"input":53,"output":4265,"golden":4265},{"n":74,"input":6,"output":7162,"golden":7162},{"n":75,"input":44,"output":9689,"golden":9689},{"n":76,"input":63,"output":11711,"golden":11711},{"n":77,"input":37,"output":13183,"golden":13183},{"n":78,"input":-10,"output":13996,"golden":13996},{"n":79,"input":-18,"output":14206,"golden":14206}]};
+const MODEL = {"qW1":[[-4,8,1,-1,-4,-1,-1,-4,-4,0,-8,16,16,-4,8,-8,8,0,-2,0,8,-2,4,4],[0,1,-2,-1,2,-4,-4,-4,4,8,4,0,-8,-8,4,8,4,-1,-4,-4,-2,1,2,2],[-1,2,-2,-4,1,-2,0,-4,-2,-4,32,-8,-8,-4,-4,4,4,0,-4,-2,8,2,2,1],[4,0,-1,8,8,4,-1,16,-4,4,-16,8,-8,-8,16,-1,8,1,-1,-8,4,-4,4,4],[0,4,0,4,-1,2,4,-4,4,4,0,2,-8,0,8,4,-2,4,8,-1,0,-2,4,2],[-2,1,0,1,1,-1,0,0,-1,-2,1,1,-1,-1,-1,-2,-1,2,0,2,-1,-1,0,-1],[0,0,0,1,0,-1,1,-1,0,0,0,0,-1,-1,-1,-1,1,-1,-1,1,-1,-1,-1,-2],[8,-4,-1,2,8,-1,-4,2,-8,16,8,-8,-1,-4,-8,1,8,-4,-8,-4,0,4,4,4],[1,-1,-1,-1,0,0,1,1,1,0,1,1,0,0,0,1,0,0,2,0,-1,1,-1,-1],[4,-4,1,4,8,8,2,16,-4,-16,-16,-4,-2,8,-4,-2,1,2,1,8,8,4,2,2],[-1,2,-1,-8,0,-4,-2,-4,16,-4,-4,-4,-8,8,-4,8,8,-2,-4,4,-4,2,0,2],[2,-2,1,-1,4,1,-2,8,2,-8,-4,-1,-4,-4,1,1,4,0,-4,-2,4,-1,2,1],[-2,4,4,8,-4,8,16,0,8,-1,-4,2,8,-4,-4,8,-16,8,16,-4,-1,4,4,8],[-2,8,-1,-8,-1,-4,-2,-2,8,-8,-4,-4,1,32,-4,-2,8,-1,-4,16,0,8,4,4],[2,0,1,8,2,4,4,8,16,-4,-8,-4,-8,-8,-2,16,-1,4,4,-8,-2,4,2,4],[0,8,0,-8,-1,-2,-4,-2,8,-4,4,0,1,-2,-2,8,8,0,-4,-4,-2,2,1,2],[2,4,1,-4,2,-2,-1,4,-16,-8,16,4,-16,0,16,-4,8,0,-4,2,16,-4,2,4],[-2,4,-1,-2,0,0,0,-1,-4,-2,4,-2,32,-4,-16,-4,4,0,0,0,2,8,1,4],[0,-1,1,-1,-1,2,-1,0,0,0,0,1,-1,2,1,-1,-1,0,1,0,0,-1,0,-2],[8,-2,-1,2,8,-4,-1,-16,-2,32,-8,-2,-8,16,-2,-1,4,-1,-2,8,-8,4,0,4]],"qb1":[368,173,140,303,211,-9,0,198,-9,181,123,45,330,185,287,199,220,215,0,174],"qW2":[[-8,-2,-4,16,-8,0,1,8,-1,32,-4,16,-8,-8,4,-2,4,-1,1,-16],[-4,8,-1,-4,1,1,0,-8,1,-8,32,4,0,8,16,16,-16,-4,2,-2],[-4,8,-4,8,2,1,0,16,0,-16,-8,-8,-8,-16,-4,-8,-16,-4,0,32],[-8,4,32,-16,-1,1,-1,8,1,-8,-4,-1,-4,-4,-8,8,16,4,0,-8],[16,2,-4,16,8,0,0,-16,1,-8,-4,1,-4,-4,-8,-1,16,-16,-1,-8],[16,-8,-8,-8,-8,1,0,-4,0,-4,-4,-4,8,4,-8,4,-8,32,0,-8],[-4,-8,-2,-16,-2,1,1,-4,1,16,8,-2,-8,32,-16,-4,2,-2,1,16],[-8,-8,-8,2,8,0,2,-8,1,8,-4,-2,32,-8,16,-8,-8,-4,-1,-8]],"qb2":[-228,-4,-292,217,230,262,-38,-147]};
+const CLASSES = ["HTTP/HTTPS","DNS","SSH","Video_Stream","VoIP_RTP","Gaming","Bulk_P2P","Anomaly_DDoS"];
+
+// Draw C++ /O2 (Idle & Loaded) vs Node.js vs FPGA Est.
+(function drawLatency() {
+  const c = document.getElementById('u55cChart');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  const cpp = DATA.cpuCpp;
+  const njs = DATA.cpuBench.latencyNs;
+  const items = [
+    { label: 'FPGA Est. (234 cyc @ 300 MHz*, 0 jitter)', ns: DATA.fpgaU55cNs, color: '#22c55e' },
+    { label: 'C++ /O2 Idle p50 / p99.99 (200 / 400 ns)', ns: cpp.idle.p50Ns, color: '#38bdf8' },
+    { label: 'C++ /O2 Loaded p50 (32 threads)', ns: cpp.loaded.p50Ns, color: '#60a5fa' },
+    { label: 'C++ /O2 Loaded p99.99 Tail (OS Contention)', ns: cpp.loaded.p9999Ns, color: '#f59e0b' },
+    { label: 'Node.js v22 Idle p50', ns: njs.p50, color: '#a855f7' },
+    { label: 'Node.js v22 Idle p99.99 Tail', ns: njs.p9999, color: '#ef4444' },
+  ];
+  const maxLog = Math.log10(njs.p9999 * 1.2);
+  ctx.font = '11px ui-monospace, monospace';
+  items.forEach((it, idx) => {
+    const y = 14 + idx * 38;
+    const w = Math.max(8, (Math.log10(Math.max(50, it.ns)) / maxLog) * 330);
+    ctx.fillStyle = '#8b9bb4';
+    ctx.fillText(it.label, 12, y + 6);
+    ctx.fillStyle = it.color;
+    ctx.fillRect(12, y + 11, w, 13);
+    ctx.fillStyle = '#e6edf3';
+    const txt = it.ns >= 1000 ? (it.ns / 1000).toFixed(2) + ' us (' + it.ns.toLocaleString() + ' ns)' : it.ns + ' ns';
+    ctx.fillText(txt, 20 + w, y + 22);
+  });
+})();
+
+function injectPacket() {
+  const cls = Number(document.getElementById('pktPreset').value);
+  const presets = [
+    { srcIp: 0x0a010203, dstIp: 0xac100105, srcPort: 51234, dstPort: 443, proto: 6, flags: 0x2 },
+    { srcIp: 0x0a010204, dstIp: 0xac100106, srcPort: 45120, dstPort: 53, proto: 1, flags: 0x0 },
+    { srcIp: 0x0a010205, dstIp: 0xac100107, srcPort: 49210, dstPort: 22, proto: 6, flags: 0x2 },
+    { srcIp: 0x0a010206, dstIp: 0xac100108, srcPort: 50100, dstPort: 8800, proto: 1, flags: 0x0 },
+    { srcIp: 0x0a010207, dstIp: 0xac100109, srcPort: 18000, dstPort: 18002, proto: 1, flags: 0x0 },
+    { srcIp: 0x0a010208, dstIp: 0xac10010a, srcPort: 42000, dstPort: 27015, proto: 1, flags: 0x0 },
+    { srcIp: 0x0a010209, dstIp: 0xac10010b, srcPort: 55120, dstPort: 59800, proto: 6, flags: 0x2 },
+    { srcIp: 0xc000022a, dstIp: 0xac100105, srcPort: 12345, dstPort: 80, proto: 6, flags: 0x9 },
+  ];
+  const p = presets[cls];
+  const f = new Array(24).fill(0);
+  f[0] = p.proto === 6 ? 64 : 0;
+  f[1] = p.proto === 1 ? 64 : 0;
+  f[2] = p.proto === 2 ? 64 : 0;
+  f[3] = (p.flags & 1) ? 64 : 0;
+  f[4] = (p.flags & 2) ? 64 : 0;
+  f[5] = (p.flags & 4) ? 64 : 0;
+  f[6] = (p.flags & 8) ? 64 : 0;
+  f[7] = [80,443,8080,8443].includes(p.dstPort) ? 64 : 0;
+  f[8] = p.dstPort === 53 ? 64 : 0;
+  f[9] = [22,2222].includes(p.dstPort) ? 64 : 0;
+  f[10] = (p.dstPort === 554 || p.dstPort === 1935 || (p.dstPort >= 8500 && p.dstPort <= 8999)) ? 64 : 0;
+  f[11] = (p.dstPort === 5060 || p.dstPort === 5061 || (p.dstPort >= 16384 && p.dstPort <= 32767)) ? 64 : 0;
+  f[12] = [27015,3074,7777,25565].includes(p.dstPort) ? 64 : 0;
+  f[13] = (p.dstPort >= 49152 && p.srcPort >= 49152) ? 64 : 0;
+  f[14] = (p.srcPort >= 16384 && p.srcPort <= 32767) ? 64 : 0;
+  f[15] = p.dstPort < 1024 ? 64 : 0;
+  f[16] = ((p.srcIp >>> 24) & 0xff) === 10 ? 64 : 0;
+  f[17] = (((p.srcIp >>> 24) & 0xff) === 192 && ((p.srcIp >>> 16) & 0xff) === 0) ? 64 : 0;
+  f[18] = ((p.flags & 8) || ((p.flags & 5) === 5)) ? 64 : 0;
+  f[19] = (p.dstPort >> 10) & 0x3f;
+  f[20] = (p.dstPort >> 4) & 0x3f;
+  f[21] = (p.srcPort >> 10) & 0x3f;
+  f[22] = (p.dstIp >> 24) & 0x3f;
+  f[23] = 64;
+
+  const h = MODEL.qb1.map((b, j) => {
+    let acc = b;
+    for (let i = 0; i < 24; i++) acc += f[i] * MODEL.qW1[j][i];
+    return Math.max(0, acc >> 6);
+  });
+  const logits = MODEL.qb2.map((b, k) => {
+    let acc = b;
+    for (let j = 0; j < h.length; j++) acc += h[j] * MODEL.qW2[k][j];
+    return acc;
+  });
+  let best = 0;
+  for (let k = 1; k < logits.length; k++) if (logits[k] > logits[best]) best = k;
+
+  document.getElementById('u55cLog').textContent =
+    `[RTL cycle +234 | Est. 780.0 ns @ 300 MHz | Yosys DSP48E2 = 0] Predicted Class: ${CLASSES[best]} (id=${best})\nLogits: [${logits.join(', ')}]`;
+}
+
+const FIR_COEFFS = [2,5,9,15,22,28,33,36,36,33,28,22,15,9,5,2];
+function drawFir(mode) {
+  const c = document.getElementById('firChart');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  let pts = [];
+  if (mode === 'verified') {
+    pts = DATA.waveformPreview;
+    document.getElementById('firLog').textContent = 'Showing 80-sample verified output (Blue = 8-bit input, Green = 26-cycle FIR output, 2000/2000 bit-exact in Icarus Verilog).';
+  } else {
+    const hist = new Array(16).fill(0);
+    for (let n = 0; n < 48; n++) {
+      const inp = mode === 'impulse' ? (n === 8 ? 100 : 0) : (n >= 8 ? 80 : 0);
+      hist.pop(); hist.unshift(inp);
+      const out = hist.reduce((s, v, i) => s + v * FIR_COEFFS[i], 0);
+      pts.push({ n, input: inp, output: out });
+    }
+    document.getElementById('firLog').textContent = `Simulated ${mode} response (26-cycle fixed pipeline, Est. 130.0 ns @ 200 MHz).`;
+  }
+
+  const midY = 128;
+  ctx.strokeStyle = '#233044';
+  ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(c.width, midY); ctx.stroke();
+
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = (i / (pts.length - 1)) * (c.width - 20) + 10;
+    const y = midY - (p.input / 130) * 85;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = (i / (pts.length - 1)) * (c.width - 20) + 10;
+    const y = midY - ((p.output / 256) / 130) * 85;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+drawFir('verified');
+</script>
+</body>
+</html>
