@@ -1,0 +1,11 @@
+{
+  "name": "tls-fpga-replication",
+  "version": "1.0.0",
+  "description": "Replication and Virtual FPGA Board Simulation of Top-Level Synthesis (TLS) hardware benchmarks: 0-DSP 234-cycle Network Packet Classifier (Alveo U55C) and 26-cycle 16-tap FIR Filter (AUP-ZU3).",
+  "type": "module",
+  "scripts": {
+    "train": "node src/train_and_codegen.mjs",
+    "verify": "node src/verify_boards.mjs",
+    "all": "node src/train_and_codegen.mjs && node src/verify_boards.mjs"
+  }
+}

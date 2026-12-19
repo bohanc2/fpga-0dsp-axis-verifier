@@ -1,0 +1,17 @@
+# Portable EDA toolchain (large binaries)
+tools/oss-cad-suite/
+tools/*.tgz
+tools/*.zip
+
+# Simulation waveforms & compiled binaries
+*.vcd
+*.vvp
+*.exe
+*.obj
+*.o
+*.out
+
+# Node.js / OS / IDE artifacts
+node_modules/
+.DS_Store
+Thumbs.db
